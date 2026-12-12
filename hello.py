@@ -1,1 +1,1 @@
-Salut DIT
+Salut DIT 2026
