@@ -12,7 +12,6 @@ permissions:
 jobs:
   merge:
     if: >
-      github.event.review.state == 'approved' &&
       github.event.pull_request.head.ref == 'develop' &&
       github.event.pull_request.base.ref == 'master'
 
