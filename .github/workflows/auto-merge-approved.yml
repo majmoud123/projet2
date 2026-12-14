@@ -1,26 +1,43 @@
 
-name: Auto Merge Approved PR
+name: Auto Merge Develop to Master
 
 on:
-  pull_request_review:
-    types: [submitted]
+  pull_request:
+    branches:
+      - develop
+    types:
+      - closed
 
 permissions:
   contents: write
   pull-requests: write
 
 jobs:
-  merge:
+  promote-to-master:
     if: >
-      github.event.pull_request.head.ref == 'develop' &&
-      github.event.pull_request.base.ref == 'master'
+      github.event.pull_request.merged == true &&
+      startsWith(github.event.pull_request.head.ref, 'feature/')
 
     runs-on: ubuntu-latest
 
     steps:
-      - name: Enable automatic merge
+      - name: Create PR develop to master
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
         run: |
-          gh pr merge "$PR_URL" --auto --merge
+          PR_NUMBER=$(gh pr list \
+            --base master \
+            --head develop \
+            --state open \
+            --json number \
+            --jq '.[0].number')
+
+          if [ -z "$PR_NUMBER" ]; then
+            gh pr create \
+              --base master \
+              --head develop \
+              --title "Release: develop -> master" \
+              --body "Automatic promotion after feature PR merge."
+          else
+            echo "PR already exists: $PR_NUMBER"
+          fi
